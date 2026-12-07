@@ -1,6 +1,47 @@
 import {test,expect} from '@playwright/test';
+import {EXPERIENCES} from '../../src/shared.js';
 const signIn=async(page,code,route='builder')=>{await page.goto('/#/'+route);await page.locator('#code').fill(code);await page.getByRole('button',{name:'Enter workspace'}).click();};
-test('tour selection, previews and unavailable kayak',async({page})=>{await page.goto('/#/tours');await expect(page.getByRole('button',{name:'Proceed'})).toBeDisabled();await page.locator('#kayak-card').click();await expect(page.locator('.scene-kayak')).toHaveClass(/visible/);await expect(page.locator('#kayak-description')).toBeVisible();await expect(page.getByRole('button',{name:'Proceed'})).toBeDisabled();await page.locator('#khan-card').click();await expect(page.getByRole('button',{name:'Proceed'})).toBeEnabled();await page.route('https://www.airbnb.com/**',route=>route.fulfill({body:'Booking destination verified'}));await page.getByRole('button',{name:'Proceed'}).click();await expect(page).toHaveURL('https://www.airbnb.com/experiences/6840710');});
+test('only Khan can proceed after previewing and selecting each experience', async ({page, isMobile}) => {
+ await page.goto('/#/tours');
+ const proceed = page.getByRole('button', {name: 'Proceed'});
+ const khan = page.locator('#khan-card');
+ await expect(proceed).toBeDisabled();
+ await expect(page.locator('.tour-card')).toHaveCount(7);
+ await expect(page.locator('.availability.soon')).toHaveCount(6);
+ for (const [index, experience] of EXPERIENCES.entries()) {
+  const {id, title, category, tagline, description, image} = experience;
+  const card = page.locator(`#${id}-card`);
+  await expect(card.locator('.card-title h2')).toHaveText(title);
+  await expect(card.locator('.card-number')).toHaveText(`${String(index + 1).padStart(2, '0')} / ${category}`);
+  await expect(card.locator('.card-sub')).toHaveText(tagline);
+  if (id === 'khan') continue;
+  await khan.click();
+  await expect(proceed).toBeEnabled();
+  if (isMobile) {
+   await card.tap();
+  } else {
+   await card.hover();
+   await expect(page.locator(`.scene-${id}`)).toHaveClass(/visible/);
+   await expect(proceed).toBeEnabled();
+   await card.focus();
+   await card.press('Enter');
+  }
+  await expect(card).toHaveAttribute('aria-pressed', 'true');
+  await expect(card.locator('.availability')).toHaveText('SOON');
+  await expect(card.locator('.card-bottom')).toHaveText('AN EXPERIENCE IN THE MAKING');
+  await expect(card.locator('.tour-description')).toHaveText(description);
+  await expect(card.locator('.tour-description')).toBeVisible();
+  await expect(page.locator(`.scene-${id}`)).toHaveClass(/visible/);
+  await expect(page.locator('#selection-note')).toContainText(/coming soon/i);
+  await expect(proceed).toBeDisabled();
+  expect((await page.request.get('/images/' + image)).ok()).toBe(true);
+ }
+ await khan.click();
+ await expect(proceed).toBeEnabled();
+ await page.route('https://www.airbnb.com/**', route => route.fulfill({body: 'Booking destination verified'}));
+ await proceed.click();
+ await expect(page).toHaveURL('https://www.airbnb.com/experiences/6840710');
+});
 test('admin creates downloadable QR, scan appears and viewer gets names only',async({page,browser})=>{
  await signIn(page,'local-admin-demo');await expect(page.getByRole('heading',{name:'Guest details'})).toBeVisible();
  const name='UI Guest '+Date.now();await page.getByLabel('Guest name').fill(name);await page.getByLabel('Mobile number').fill('+201001234567');await page.getByRole('button',{name:'Generate QR code'}).click();await expect(page.locator('#qr-preview canvas')).toBeVisible();await page.screenshot({path:'test-results/builder-'+test.info().project.name+'.png',fullPage:true});

@@ -1,4 +1,5 @@
 import {validateRecord, csv, DEFAULT_COPY} from '../src/shared.js';
+const copyKeys = Object.keys(DEFAULT_COPY);
 const enc = new TextEncoder();
 const PASS_ALPHABET = '23456789abcdefghjkmnpqrstuvwxyz';
 export function generateViewPass() {
@@ -57,7 +58,8 @@ async function route(req,env) {
  const url=new URL(req.url), path=url.pathname, method=req.method;
  if(path==='/api/health') return json({ok:true});
  if(path==='/api/copy' && method==='GET') {
-  const rows=await env.DB.prepare('SELECT key,value FROM settings').all();
+  const placeholders = copyKeys.map(() => '?').join(',');
+  const rows = await env.DB.prepare(`SELECT key,value FROM settings WHERE key IN (${placeholders})`).bind(...copyKeys).all();
   return json({...DEFAULT_COPY,...Object.fromEntries(rows.results.map(r=>[r.key,r.value]))});
  }
  if(path==='/api/login' && method==='POST') {
@@ -138,8 +140,14 @@ async function route(req,env) {
  }
  if(path==='/api/copy'&&method==='PUT') {
   await auth(req,env,true); const data=await body(req);
-  for(const key of ['khan','kayak']) if(typeof data[key]!=='string'||data[key].trim().length<10||data[key].length>800) fail('Descriptions must contain 10–800 characters.');
-  await env.DB.batch(['khan','kayak'].map(key=>env.DB.prepare('INSERT INTO settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value').bind(key,data[key].trim())));return json({ok:true});
+  const entries = Object.entries(data || {});
+  if (!entries.length || entries.some(([key]) => !copyKeys.includes(key))) fail('Choose a valid tour description.');
+  for (const [, value] of entries) {
+   if (typeof value !== 'string' || value.trim().length < 10 || value.length > 800) fail('Descriptions must contain 10–800 characters.');
+  }
+  const upsert = env.DB.prepare('INSERT INTO settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value');
+  await env.DB.batch(entries.map(([key, value]) => upsert.bind(key, value.trim())));
+  return json({ok:true});
  }
  if(path==='/api/records'&&method==='POST') {
   await auth(req,env,true); const data=validateRecord(await body(req));

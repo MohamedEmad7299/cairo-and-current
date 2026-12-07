@@ -1,5 +1,5 @@
 import QRCode from 'qrcode';
-import {AIRBNB_URL, AIRBNB_LOGO_PATH, DEFAULT_COPY, validateRecord, qrUrl, escapeHtml as h, csv} from './shared.js';
+import {EXPERIENCES, AIRBNB_LOGO_PATH, DEFAULT_COPY, validateRecord, qrUrl, escapeHtml as h, csv} from './shared.js';
 import './style.css';
 const root=document.querySelector('#app'),modal=document.querySelector('#modal');
 const API=import.meta.env.VITE_API_URL || (import.meta.env.DEV?'http://127.0.0.1:8787':'https://cairo-and-current-api.cairo-and-current.workers.dev');
@@ -42,14 +42,73 @@ async function login(target){
  bind('login-form','submit',async e=>{e.preventDefault();const button=e.target.querySelector('[type=submit]');button.disabled=true;document.querySelector('#login-error').textContent='';try{session=await api('/api/login',{method:'POST',body:JSON.stringify({code:e.target.code.value})});sessionStorage.setItem('cc-session',JSON.stringify(session));if(target==='builder'&&session.role!=='admin')location.hash='/dashboard';else render();}catch(err){document.querySelector('#login-error').textContent=err.message;}finally{button.disabled=false;}});
  setTimeout(()=>{const input=document.querySelector('#code');if(input)input.focus();},50);
 }
+function tourCard(experience, index) {
+ const {id, title, category, tagline, symbol, bookingUrl} = experience;
+ const number = String(index + 1).padStart(2, '0');
+ return `<button id="${id}-card" class="tour-card" aria-pressed="false" aria-describedby="${id}-description">
+  <div class="card-top"><span class="card-number">${number} / ${h(category)}</span><span class="availability${bookingUrl ? '' : ' soon'}">${bookingUrl ? 'AVAILABLE' : 'SOON'}</span></div>
+  <div class="card-title"><h2>${h(title)}</h2>${symbol ? `<span class="card-arrow" aria-hidden="true">${symbol}</span>` : ''}</div>
+  <div class="card-sub">${h(tagline)}</div>
+  <p id="${id}-description" class="tour-description">${h(copy[id])}</p>
+  <div class="card-bottom"><span>${bookingUrl ? 'EXPLORE WITH A LOCAL' : 'AN EXPERIENCE IN THE MAKING'}</span><span class="selection-dot"></span></div>
+ </button>`;
+}
 function tours(token){
- let selected=null,preview='khan';
- root.innerHTML=`<div class="tour-page"><div class="scene scene-khan visible"></div><div class="scene scene-kayak"></div><div class="scene-shade"></div><header>${brand}<span class="location">30.0444° N &nbsp; 31.2357° E <span>CAIRO, EGYPT</span></span></header><main class="tour-main"><div class="hero-copy"><div class="eyebrow"><span class="gold-line"></span> THE CITY, THROUGH LOCAL EYES</div><h1>Find your<br><em>Egyptian story.</em></h1><p>From eternal stones to living waters.<br>Choose a moment that stays with you.</p></div><section class="experiences" aria-label="Choose an experience"><div class="section-kicker"><span>YOUR NEXT STORY</span><span>01 — 02</span></div><div class="tour-cards"><button id="khan-card" class="tour-card" aria-pressed="false" aria-describedby="khan-description"><div class="card-top"><span class="card-number">01 / CULTURE & DISCOVERY</span><span class="availability">AVAILABLE</span></div><div class="card-title"><h2>Khan El Khalili</h2><span class="card-arrow">↗</span></div><div class="card-sub">The old city. A local companion. Your story.</div><p id="khan-description" class="tour-description">${h(copy.khan)}</p><div class="card-bottom"><span>EXPLORE WITH A LOCAL</span><span class="selection-dot"></span></div></button><button id="kayak-card" class="tour-card" aria-pressed="false" aria-describedby="kayak-description"><div class="card-top"><span class="card-number">02 / WATER & WONDER</span><span class="availability soon">SOON</span></div><div class="card-title"><h2>Kayak the Nile</h2><span class="card-arrow">≈</span></div><div class="card-sub">A slower rhythm. A different perspective.</div><p id="kayak-description" class="tour-description">${h(copy.kayak)}</p><div class="card-bottom"><span>AN EXPERIENCE IN THE MAKING</span><span class="selection-dot"></span></div></button></div><div class="proceed-row"><p id="selection-note" aria-live="polite">Choose an experience to begin.</p><button id="proceed" class="primary gold" disabled>Proceed <span>↗</span></button></div><p id="scan-status" class="scan-status" role="status"></p></section></main>${footer()}</div>`;
- const update=()=>{for(const key of ['khan','kayak']){document.querySelector(`.scene-${key}`).classList.toggle('visible',preview===key);document.getElementById(`${key}-card`).classList.toggle('selected',selected===key);document.getElementById(`${key}-card`).setAttribute('aria-pressed',String(selected===key));}document.querySelector('#proceed').disabled=selected!=='khan';document.querySelector('#selection-note').textContent=selected==='khan'?'Khan El Khalili selected · Continue to Airbnb':selected==='kayak'?'Coming soon. Your next river story is on its way.':'Choose an experience to begin.';};
- for(const key of ['khan','kayak']){const card=document.getElementById(`${key}-card`);card.onmouseenter=card.onfocus=()=>{preview=key;update();};card.onmouseleave=card.onblur=()=>{preview=selected||'khan';update();};card.onclick=()=>{selected=key;preview=key;update();};}
- bind('proceed','click',()=>{if(selected==='khan')location.assign(AIRBNB_URL);});
+ let selected = null;
+ const scenes = EXPERIENCES.map(({id}) => `<div class="scene scene-${id}" aria-hidden="true"></div>`).join('');
+ root.innerHTML=`<div class="tour-page">${scenes}<div class="scene-shade"></div><header>${brand}<span class="location">30.0444° N &nbsp; 31.2357° E <span>CAIRO, EGYPT</span></span></header><main class="tour-main"><div class="hero-copy"><div class="eyebrow"><span class="gold-line"></span> THE CITY, THROUGH LOCAL EYES</div><h1>Find your<br><em>Egyptian story.</em></h1><p>From eternal stones to living waters.<br>Choose a moment that stays with you.</p></div><section class="experiences" aria-label="Choose an experience">
+  <div class="section-kicker"><span>YOUR NEXT STORY</span><span>01 — ${String(EXPERIENCES.length).padStart(2, '0')}</span></div>
+  <div class="tour-cards">${EXPERIENCES.map(tourCard).join('')}</div><div class="proceed-row"><p id="selection-note" aria-live="polite">Choose an experience to begin.</p><button id="proceed" class="primary gold" disabled>Proceed <span>↗</span></button></div><p id="scan-status" class="scan-status" role="status"></p></section></main>${footer()}</div>`;
+ const proceed = document.getElementById('proceed');
+ const note = document.getElementById('selection-note');
+ const cards = EXPERIENCES.map(experience => ({
+  experience,
+  card: document.getElementById(`${experience.id}-card`),
+  scene: root.querySelector(`.scene-${experience.id}`)
+ }));
+ function preview(current) {
+  if (!current.scene.style.backgroundImage) {
+   current.scene.style.backgroundImage = `url("${import.meta.env.BASE_URL}images/${current.experience.image}")`;
+  }
+  for (const entry of cards) entry.scene.classList.toggle('visible', entry === current);
+ }
+ for (const entry of cards) {
+  const {card, experience} = entry;
+  card.onpointerenter = event => {
+   if (event.pointerType === 'touch' || !matchMedia('(any-hover: hover)').matches) return;
+   card.classList.add('hover-preview');
+   preview(entry);
+  };
+  card.onpointerleave = () => {
+   if (!card.classList.contains('hover-preview')) return;
+   card.classList.remove('hover-preview');
+   preview(selected || cards[0]);
+  };
+  card.onfocus = () => preview(entry);
+  card.onblur = () => preview(selected || cards[0]);
+  card.onclick = () => {
+   if (selected) {
+    selected.card.classList.remove('selected');
+    selected.card.setAttribute('aria-pressed', 'false');
+   }
+   selected = entry;
+   card.classList.add('selected');
+   card.setAttribute('aria-pressed', 'true');
+   preview(entry);
+   proceed.disabled = !experience.bookingUrl;
+   note.textContent = experience.selectionNote || `${experience.title} · Coming soon.`;
+  };
+ }
+ preview(cards[0]);
+ proceed.onclick = () => {
+  if (selected?.experience.bookingUrl) location.assign(selected.experience.bookingUrl);
+ };
  if(token){const status=document.querySelector('#scan-status');const eventId=crypto.randomUUID();api('/api/scan',{method:'POST',body:JSON.stringify({token,eventId})}).catch(err=>{if(!status.isConnected)return;status.textContent=err.status===404?'This invitation is no longer active. You can still explore our experiences.':'Your visit could not be recorded. You can still explore our experiences.';});}
- api('/api/copy').then(data=>{copy=data;for(const key of ['khan','kayak']){const el=document.getElementById(`${key}-description`);if(el)el.textContent=copy[key];}}).catch(()=>{});
+ api('/api/copy').then(data => {
+  if (!proceed.isConnected) return;
+  copy = {...DEFAULT_COPY, ...data};
+  for (const {id} of EXPERIENCES) document.getElementById(`${id}-description`).textContent = copy[id];
+ }).catch(()=>{});
 }
 function drawLogoOnCanvas(canvas){
  const ctx=canvas.getContext('2d');
@@ -229,8 +288,32 @@ async function changePasswords(){
   }
  });
 }
-async function editCopy(){try{copy=await api('/api/copy');openModal(`<span class="eyebrow">THE EXPERIENCE IN WORDS</span><h2>Tour descriptions</h2><form id="copy-form"><label for="copy-khan">Khan El Khalili</label><textarea id="copy-khan" name="khan" minlength="10" maxlength="800" required>${h(copy.khan)}</textarea><label for="copy-kayak">Kayak the Nile · Soon</label><textarea id="copy-kayak" name="kayak" minlength="10" maxlength="800" required>${h(copy.kayak)}</textarea><p class="fine">Kayak remains unavailable for booking.</p><button class="primary">Save descriptions</button></form>`);bind('copy-form','submit',async e=>{e.preventDefault();try{await api('/api/copy',{method:'PUT',body:JSON.stringify(Object.fromEntries(new FormData(e.target)))});modal.close();toast('Descriptions updated.');}catch(err){toast(err.message);}});}catch(e){toast(e.message);}}
-function privacy(){root.innerHTML=`<div class="info-page"><header>${brand}<a href="#/tours">← Experiences</a></header><main class="panel"><span class="eyebrow">A LITTLE TRANSPARENCY</span><h1>Privacy & credits.</h1><h2>Your invitation</h2><p>Our team records the name and optional mobile number provided when an invitation is created. Opening its QR link records the visit time against that invitation. A QR link can be shared, so visits do not verify anyone’s identity.</p><p>Administrators can manage these records. Viewers can see names only. Records have no scheduled deletion; ask the team member who gave you the invitation to correct or remove your record.</p><p>We do not add device, location, or advertising analytics. Hosting providers may process technical request information to operate and secure their services. Team sign-in uses session storage and an expiring access token.</p><h2>Booking</h2><p>Proceed takes you to Airbnb, which operates independently under its own terms and privacy policy. We do not receive booking confirmations.</p><h2>Photography</h2><p><a href="https://commons.wikimedia.org/wiki/File:Khan_el-Khalili_2019.jpg" rel="noreferrer">Khan el-Khalili 2019</a> — Mohammed Moussa, <a href="https://creativecommons.org/licenses/by-sa/4.0/" rel="noreferrer">CC BY-SA 4.0</a>. Displayed with responsive cropping and a dark overlay; image adaptations remain under that license.</p><p><a href="https://commons.wikimedia.org/wiki/File:Cairo_Nile_(2).jpg" rel="noreferrer">Cairo Nile (2)</a> — Radosław Botev / Fundacja Nomos, <a href="https://creativecommons.org/licenses/by/3.0/pl/" rel="noreferrer">CC BY 3.0 PL</a>. Displayed with responsive cropping and a dark overlay. River scenery illustrates the upcoming experience; it is not a photograph of our kayak tour.</p></main>${footer()}</div>`;}
+async function editCopy() {
+ try {
+  copy = {...DEFAULT_COPY, ...await api('/api/copy')};
+  const fields = EXPERIENCES.map(({id, title, bookingUrl}) => `
+   <label for="copy-${id}">${h(title)}${bookingUrl ? '' : ' · Soon'}</label>
+   <textarea id="copy-${id}" name="${id}" minlength="10" maxlength="800" required>${h(copy[id])}</textarea>`).join('');
+  openModal(`<span class="eyebrow">THE EXPERIENCE IN WORDS</span><h2>Tour descriptions</h2>
+   <form id="copy-form">${fields}<p class="fine">Only Khan El Khalili is available for booking.</p>
+   <button class="primary">Save descriptions</button></form>`);
+  bind('copy-form', 'submit', async event => {
+   event.preventDefault();
+   try {
+    await api('/api/copy', {method: 'PUT', body: JSON.stringify(Object.fromEntries(new FormData(event.target)))});
+    modal.close();
+    toast('Descriptions updated.');
+   } catch (err) { toast(err.message); }
+  });
+ } catch (err) { toast(err.message); }
+}
+function privacy(){root.innerHTML=`<div class="info-page"><header>${brand}<a href="#/tours">← Experiences</a></header><main class="panel"><span class="eyebrow">A LITTLE TRANSPARENCY</span><h1>Privacy & credits.</h1><h2>Your invitation</h2><p>Our team records the name and optional mobile number provided when an invitation is created. Opening its QR link records the visit time against that invitation. A QR link can be shared, so visits do not verify anyone’s identity.</p><p>Administrators can manage these records. Viewers can see names only. Records have no scheduled deletion; ask the team member who gave you the invitation to correct or remove your record.</p><p>We do not add device, location, or advertising analytics. Hosting providers may process technical request information to operate and secure their services. Team sign-in uses session storage and an expiring access token.</p><h2>Booking</h2><p>Proceed takes you to Airbnb, which operates independently under its own terms and privacy policy. We do not receive booking confirmations.</p><h2>Photography</h2><p><a href="https://commons.wikimedia.org/wiki/File:Khan_el-Khalili_2019.jpg" rel="noreferrer">Khan el-Khalili 2019</a> — Mohammed Moussa, <a href="https://creativecommons.org/licenses/by-sa/4.0/" rel="noreferrer">CC BY-SA 4.0</a>. Displayed with responsive cropping and a dark overlay; image adaptations remain under that license.</p><p><a href="https://commons.wikimedia.org/wiki/File:Cairo_Nile_(2).jpg" rel="noreferrer">Cairo Nile (2)</a> — Radosław Botev / Fundacja Nomos, <a href="https://creativecommons.org/licenses/by/3.0/pl/" rel="noreferrer">CC BY 3.0 PL</a>. Displayed with responsive cropping and a dark overlay. River scenery illustrates the upcoming experience; it is not a photograph of our kayak tour.</p><p>Upcoming experience photos are resized and displayed with responsive cropping and a dark overlay. Each image uses the license listed below.</p><ul>
+ <li><a href="https://commons.wikimedia.org/wiki/File:Grand_Hall_(Atrium).jpg" rel="noreferrer">Grand Hall (Atrium)</a> by Richard Mortel · <a href="https://creativecommons.org/licenses/by/2.0/" rel="noreferrer">CC BY 2.0</a></li>
+ <li><a href="https://commons.wikimedia.org/wiki/File:All_Gizah_Pyramids.jpg" rel="noreferrer">All Gizah Pyramids</a> by Ricardo Liberato · <a href="https://creativecommons.org/licenses/by-sa/2.0/" rel="noreferrer">CC BY-SA 2.0</a></li>
+ <li><a href="https://commons.wikimedia.org/wiki/File:Giza,_Dahshur_and_Saqqara_-_Giza8268.jpg" rel="noreferrer">Giza, Dahshur and Saqqara – Giza8268</a> by lumoplank · <a href="https://creativecommons.org/publicdomain/zero/1.0/" rel="noreferrer">CC0 1.0</a></li>
+ <li><a href="https://commons.wikimedia.org/wiki/File:Muizz_Street_-_Egypt.jpg" rel="noreferrer">Muizz Street – Egypt</a> by Mohammed Moussa · <a href="https://creativecommons.org/licenses/by-sa/4.0/" rel="noreferrer">CC BY-SA 4.0</a></li>
+ <li><a href="https://commons.wikimedia.org/wiki/File:Koftet-el-hati.jpg" rel="noreferrer">Koftet-el-hati</a> by Turnopoems · <a href="https://creativecommons.org/licenses/by-sa/4.0/" rel="noreferrer">CC BY-SA 4.0</a></li>
+</ul></main>${footer()}</div>`;}
 async function render(){const version=++routeVersion;modal.close();const parts=location.hash.replace(/^#\/?/,'').split('/');const route=parts[0]||'tours';document.title=`${route==='builder'?'QR Builder':route==='dashboard'?'Dashboard':'Discover Cairo'} — Cairo & Current`;if(route==='privacy'){privacy();return;}if(route==='tours'){tours(parts[1]);return;}if(!['builder','dashboard'].includes(route)){location.hash='/tours';return;}if(!session){login(route);return;}root.innerHTML='<main class="loading-screen">Opening your workspace…</main>';try{const data=await api('/api/session');if(version!==routeVersion)return;session.role=data.role;session.record_id=data.record_id;session.guestName=data.guestName;sessionStorage.setItem('cc-session',JSON.stringify(session));if(route==='builder'&&session.role!=='admin'){location.hash='/dashboard';return;}route==='builder'?builder():dashboard();}catch(e){if(version!==routeVersion)return;if(e.status===401)login(route);else{root.innerHTML=`<main class="loading-screen"><p>${h(e.message)}</p><button id="retry-workspace">Try again</button></main>`;bind('retry-workspace','click',render);}}}
 document.addEventListener('click',e=>{
  const link=e.target.closest('a[href="#/dashboard"], #team-access-link');

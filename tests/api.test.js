@@ -1,6 +1,7 @@
 import {test,before,after} from 'node:test';
 import assert from 'node:assert/strict';
 import {createApi,TEST_ADMIN,TEST_VIEWER} from './helpers.js';
+import {DEFAULT_COPY} from '../src/shared.js';
 let mf,db,admin,viewer,record;
 async function request(path,{token,method='GET',body,origin}={}){
  const res=await mf.dispatchFetch('http://localhost'+path,{method,headers:{...(token?{Authorization:'Bearer '+token}:{}),...(origin?{Origin:origin}:{}),'Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{})});
@@ -17,7 +18,16 @@ test('viewer cannot read history or mutate an existing record',async()=>{for(con
 test('admin stats and scan history reflect recorded events',async()=>{assert.equal((await request('/api/stats',{token:admin})).data.scans,2);assert.equal((await request(`/api/records/${record.id}/scans`,{token:admin})).data.items.length,2);});
 test('date filter requires a scan inside the requested interval',async()=>{await db.prepare('DELETE FROM scans').run();await db.prepare('INSERT INTO scans VALUES(?,?,?)').bind(crypto.randomUUID(),record.id,'2025-01-01T00:00:00.000Z').run();await db.prepare('INSERT INTO scans VALUES(?,?,?)').bind(crypto.randomUUID(),record.id,'2025-12-01T00:00:00.000Z').run();assert.equal((await request('/api/records?from=2025-06-01&to=2025-06-30',{token:admin})).data.items.length,0);});
 test('admin can update and disable QR; disabled scans are rejected',async()=>{assert.equal((await request(`/api/records/${record.id}`,{token:admin,method:'PUT',body:{name:'Updated',mobile:'',active:false}})).status,200);assert.equal((await request('/api/scan',{method:'POST',body:{token:record.token,eventId:crypto.randomUUID()}})).status,404);});
-test('description edits persist but kayak booking cannot be enabled',async()=>{assert.equal((await request('/api/copy',{token:admin,method:'PUT',body:{khan:'An original Cairo market description.',kayak:'A kayaking experience on the Nile soon.'}})).status,200);assert.equal((await request('/api/copy')).data.kayak,'A kayaking experience on the Nile soon.');assert.equal((await request('/api/book/kayak',{method:'POST'})).status,404);});
+test('description updates preserve saved copy and support the original editor', async () => {
+ const save = body => request('/api/copy', {token: admin, method: 'PUT', body});
+ const original = {khan: 'An original Cairo market description.', kayak: 'A kayaking experience on the Nile soon.'};
+ const added = {museum: 'An edited museum description.'};
+ assert.equal((await save(added)).status, 200);
+ assert.equal((await save(original)).status, 200);
+ assert.equal((await save({grill: 'Too short', museum: 'Should never be saved.'})).status, 400);
+ assert.deepEqual((await request('/api/copy')).data, {...DEFAULT_COPY, ...original, ...added});
+ assert.equal((await request('/api/book/kayak', {method:'POST'})).status, 404);
+});
 test('malformed input and unapproved CORS origin are rejected',async()=>{assert.equal((await request('/api/records',{token:admin,method:'POST',body:{name:'  '}})).status,400);assert.equal((await request('/api/scan',{method:'POST',body:{token:'invalid',eventId:'x'}})).status,400);assert.equal((await request('/api/records',{token:admin,origin:'https://evil.example'})).status,403);});
 test('deletion removes record and all its scans',async()=>{assert.equal((await request(`/api/records/${record.id}`,{token:admin,method:'DELETE'})).status,200);assert.equal((await db.prepare('SELECT count(*) n FROM scans').first()).n,0);assert.equal((await request('/api/scan',{method:'POST',body:{token:record.token,eventId:crypto.randomUUID()}})).status,404);});
 test('pagination does not lose records and search is treated as data',async()=>{

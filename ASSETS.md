@@ -20,6 +20,18 @@ License: https://creativecommons.org/licenses/by/3.0/pl/
 
 The original image is distributed unchanged, displayed with responsive cropping and a dark overlay. This is Nile scenery, not a photograph of an operating kayak tour.
 
+## Upcoming experiences
+
+These JPEGs are resized for the web. The site applies responsive cropping and a dark overlay. Each derivative uses its source license.
+
+| Local image | Photograph | Creator | License |
+| --- | --- | --- | --- |
+| `public/images/museum.jpg` | [Grand Hall (Atrium)](<https://commons.wikimedia.org/wiki/File:Grand_Hall_(Atrium).jpg>) | Richard Mortel | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) |
+| `public/images/pyramids.jpg` | [All Gizah Pyramids](<https://commons.wikimedia.org/wiki/File:All_Gizah_Pyramids.jpg>) | Ricardo Liberato | [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/) |
+| `public/images/saqqara.jpg` | [Giza, Dahshur and Saqqara – Giza8268](<https://commons.wikimedia.org/wiki/File:Giza,_Dahshur_and_Saqqara_-_Giza8268.jpg>) | lumoplank | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| `public/images/old-cairo.jpg` | [Muizz Street – Egypt](<https://commons.wikimedia.org/wiki/File:Muizz_Street_-_Egypt.jpg>) | Mohammed Moussa | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+| `public/images/grill.jpg` | [Koftet-el-hati](<https://commons.wikimedia.org/wiki/File:Koftet-el-hati.jpg>) | Turnopoems | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+
 ## Fonts
 
 DM Sans and Manrope are requested from Google Fonts with local system-font fallbacks. Georgia is used for editorial headings. No paid assets are required.
