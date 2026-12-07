@@ -42,7 +42,7 @@ export const EXPERIENCES = [
   id: 'grill', title: 'Egyptian Grill Night', category: 'FIRE & FLAVOR',
   tagline: 'Charcoal smoke. Warm hospitality. A true local feast.',
   description: 'Gather around the grill for an authentic Egyptian BBQ experience. Enjoy freshly charred kofta, shish tawook, and traditional mezze with good music, warm company, and genuine Egyptian vibes.',
-  image: 'grill.jpg'
+  image: 'grill-night-kofta.webp'
  }
 ];
 export const DEFAULT_COPY = Object.fromEntries(EXPERIENCES.map(({id, description}) => [id, description]));

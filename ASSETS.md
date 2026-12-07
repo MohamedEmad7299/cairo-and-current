@@ -22,7 +22,7 @@ The original image is distributed unchanged, displayed with responsive cropping 
 
 ## Upcoming experiences
 
-These JPEGs are resized for the web. The site applies responsive cropping and a dark overlay. Each derivative uses its source license.
+These photographs are resized for the web. The site applies responsive cropping and a dark overlay. Each derivative uses its source license.
 
 | Local image | Photograph | Creator | License |
 | --- | --- | --- | --- |
@@ -30,7 +30,7 @@ These JPEGs are resized for the web. The site applies responsive cropping and a 
 | `public/images/pyramids.jpg` | [All Gizah Pyramids](<https://commons.wikimedia.org/wiki/File:All_Gizah_Pyramids.jpg>) | Ricardo Liberato | [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/) |
 | `public/images/saqqara.jpg` | [Giza, Dahshur and Saqqara – Giza8268](<https://commons.wikimedia.org/wiki/File:Giza,_Dahshur_and_Saqqara_-_Giza8268.jpg>) | lumoplank | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | `public/images/old-cairo.jpg` | [Muizz Street – Egypt](<https://commons.wikimedia.org/wiki/File:Muizz_Street_-_Egypt.jpg>) | Mohammed Moussa | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
-| `public/images/grill.jpg` | [Koftet-el-hati](<https://commons.wikimedia.org/wiki/File:Koftet-el-hati.jpg>) | Turnopoems | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+| `public/images/grill-night-kofta.webp` | [الكفتة ودخان الشواء في مولد زين العابدين](<https://commons.wikimedia.org/wiki/File:%D8%A7%D9%84%D9%83%D9%81%D8%AA%D8%A9_%D9%88%D8%AF%D8%AE%D8%A7%D9%86_%D8%A7%D9%84%D8%B4%D9%88%D8%A7%D8%A1_%D9%81%D9%8A_%D9%85%D9%88%D9%84%D8%AF_%D8%B2%D9%8A%D9%86_%D8%A7%D9%84%D8%B9%D8%A7%D8%A8%D8%AF%D9%8A%D9%86.jpg>) | Mostafa ali 96 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
 
 ## Fonts
 
